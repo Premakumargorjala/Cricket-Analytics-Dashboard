@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🏏 Cricket Analytics Dashboard</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Chart.js DataLabels Plugin -->
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --primary-color: #4f46e5;
+            --secondary-color: #7c3aed;
+            --accent-color: #f59e0b;
+            --success-color: #10b981;
+            --danger-color: #ef4444;
+            --dark-color: #0f172a;
+            --light-color: #f8fafc;
+            --purple-glow: #8b5cf6;
+            --pink-glow: #ec4899;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #ffffff;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Futuristic background effects */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 80%, rgba(139, 92, 246, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(236, 72, 153, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 40% 40%, rgba(79, 70, 229, 0.05) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .dashboard-header {
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(139, 92, 246, 0.3);
+            box-shadow: 0 4px 20px rgba(139, 92, 246, 0.2);
+        }
+
+        .card {
+            background: rgba(30, 41, 59, 0.9);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(139, 92, 246, 0.2);
+            border-radius: 20px;
+            box-shadow: 
+                0 8px 32px rgba(0, 0, 0, 0.3),
+                0 0 0 1px rgba(139, 92, 246, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 
+                0 12px 40px rgba(0, 0, 0, 0.4),
+                0 0 0 1px rgba(139, 92, 246, 0.3),
+                0 0 20px rgba(139, 92, 246, 0.2);
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            border-radius: 20px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 
+                0 8px 32px rgba(79, 70, 229, 0.3),
+                0 0 0 1px rgba(255, 255, 255, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            transition: left 0.5s;
+        }
+
+        .stat-card:hover::before {
+            left: 100%;
+        }
+
+        .stat-card h3 {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin: 0;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+        }
+
+        .stat-card p {
+            margin: 0;
+            opacity: 0.9;
+            font-weight: 500;
+        }
+
+        .player-selector {
+            background: rgba(30, 41, 59, 0.9);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            border: 1px solid rgba(139, 92, 246, 0.2);
+        }
+
+        .form-select {
+            background: rgba(15, 23, 42, 0.8);
+            border: 2px solid rgba(139, 92, 246, 0.3);
+            border-radius: 15px;
+            padding: 0.75rem 1rem;
+            font-size: 1rem;
+            color: white;
+            transition: all 0.3s ease;
+        }
+
+        .form-select:focus {
+            border-color: var(--purple-glow);
+            box-shadow: 0 0 0 0.2rem rgba(139, 92, 246, 0.25);
+            background: rgba(15, 23, 42, 0.9);
+        }
+
+        .form-select option {
+            background: #1e293b;
+            color: white;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 400px;
+            margin: 1rem 0;
+            background: rgba(15, 23, 42, 0.3);
+            border-radius: 15px;
+            padding: 1rem;
+        }
+
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 200px;
+            color: var(--purple-glow);
+        }
+
+        .spinner-border {
+            width: 3rem;
+            height: 3rem;
+        }
+
+        .century-badge {
+            background: linear-gradient(135deg, var(--accent-color), #f97316);
+            color: white;
+            padding: 0.25rem 0.5rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            box-shadow: 0 0 10px rgba(245, 158, 11, 0.5);
+        }
+
+        .format-badge {
+            padding: 0.25rem 0.5rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+        }
+
+        .format-badge.t20 {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            color: white;
+            box-shadow: 0 0 10px rgba(239, 68, 68, 0.5);
+        }
+
+        .format-badge.odi {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            color: white;
+            box-shadow: 0 0 10px rgba(59, 130, 246, 0.5);
+        }
+
+        .format-badge.test {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.5);
+        }
+
+        .table {
+            background: linear-gradient(135deg, rgba(30, 41, 59, 0.95), rgba(51, 65, 85, 0.95));
+            border-radius: 15px;
+            overflow: hidden;
+            border: 1px solid rgba(139, 92, 246, 0.3);
+            box-shadow: 
+                0 8px 32px rgba(0, 0, 0, 0.3),
+                0 0 0 1px rgba(139, 92, 246, 0.1);
+        }
+
+        .table th {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            border: none;
+            font-weight: 600;
+            padding: 1rem;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
+            position: relative;
+        }
+
+        .table th::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .table th:hover::before {
+            opacity: 1;
+        }
+
+        .table td {
+            border-color: rgba(139, 92, 246, 0.2);
+            vertical-align: middle;
+            padding: 0.75rem;
+            color: #e2e8f0;
+            background: rgba(15, 23, 42, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .table tbody tr {
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .table tbody tr:hover {
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.15), rgba(236, 72, 153, 0.1));
+            transform: translateX(5px);
+            box-shadow: 0 4px 15px rgba(139, 92, 246, 0.2);
+        }
+
+        .table tbody tr:hover td {
+            background: transparent;
+            color: #ffffff;
+            text-shadow: 0 0 5px rgba(255, 255, 255, 0.3);
+        }
+
+        .navbar-brand {
+            font-weight: bold;
+            font-size: 1.5rem;
+            color: white;
+        }
+
+        .navbar-brand i {
+            color: var(--accent-color);
+            text-shadow: 0 0 10px rgba(245, 158, 11, 0.5);
+        }
+
+        .card-header {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color)) !important;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px 20px 0 0 !important;
+        }
+
+        .card-header h5 {
+            color: white;
+            font-weight: 600;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.5);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(135deg, var(--secondary-color), var(--purple-glow));
+        }
+
+        @media (max-width: 768px) {
+            .stat-card h3 {
+                font-size: 2rem;
+            }
+            
+            .chart-container {
+                height: 300px;
+            }
+        }
+
+        /* Glowing text effect */
+        .glow-text {
+            text-shadow: 0 0 10px currentColor;
+        }
+
+        /* Animated background */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .floating {
+            animation: float 3s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg dashboard-header">
+        <div class="container">
+            <a class="navbar-brand glow-text" href="#">
+                <i class="fas fa-cricket floating"></i> Cricket Analytics Dashboard
+            </a>
+            <div class="navbar-nav ms-auto">
+                <span class="navbar-text">
+                    <i class="fas fa-database"></i> Live Database Connection
+                </span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid py-4">
+        <!-- Dashboard Stats -->
+        <div class="row mb-4" id="dashboard-stats">
+            <div class="col-md-2 col-sm-6">
+                <div class="stat-card text-center">
+                    <h3 id="total-players" class="glow-text">-</h3>
+                    <p><i class="fas fa-users"></i> Total Players</p>
+                </div>
+            </div>
+            <div class="col-md-2 col-sm-6">
+                <div class="stat-card text-center">
+                    <h3 id="total-matches" class="glow-text">-</h3>
+                    <p><i class="fas fa-gamepad"></i> Total Matches</p>
+                </div>
+            </div>
+            <div class="col-md-2 col-sm-6">
+                <div class="stat-card text-center">
+                    <h3 id="total-runs" class="glow-text">-</h3>
+                    <p><i class="fas fa-running"></i> Total Runs</p>
+                </div>
+            </div>
+            <div class="col-md-2 col-sm-6">
+                <div class="stat-card text-center">
+                    <h3 id="total-centuries" class="glow-text">-</h3>
+                    <p><i class="fas fa-trophy"></i> Centuries</p>
+                </div>
+            </div>
+            <div class="col-md-2 col-sm-6">
+                <div class="stat-card text-center">
+                    <h3 id="total-fours" class="glow-text">-</h3>
+                    <p><i class="fas fa-4"></i> Fours</p>
+                </div>
+            </div>
+            <div class="col-md-2 col-sm-6">
+                <div class="stat-card text-center">
+                    <h3 id="total-sixes" class="glow-text">-</h3>
+                    <p><i class="fas fa-6"></i> Sixes</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Player Selection -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="player-selector">
+                    <div class="row align-items-center">
+                        <div class="col-md-6">
+                            <label for="player-select" class="form-label fw-bold text-white">
+                                <i class="fas fa-user"></i> Select Player for Analysis
+                            </label>
+                            <select class="form-select" id="player-select">
+                                <option value="">Choose a player...</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <div id="selected-player-info" class="d-none">
+                                <h5 id="player-name" class="mb-2 text-white glow-text"></h5>
+                                <div class="row">
+                                    <div class="col-4">
+                                        <small class="text-light">Career Runs: <span id="career-runs" class="fw-bold text-warning"></span></small>
+                                    </div>
+                                    <div class="col-4">
+                                        <small class="text-light">Centuries: <span id="career-centuries" class="fw-bold text-warning"></span></small>
+                                    </div>
+                                    <div class="col-4">
+                                        <small class="text-light">Strike Rate: <span id="career-strike-rate" class="fw-bold text-warning"></span></small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="row mb-4">
+            <!-- Runs Progression Chart -->
+            <div class="col-lg-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-chart-line"></i> Match Runs vs Cumulative Runs
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="chart-container">
+                            <canvas id="runsChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Performance Metrics -->
+            <div class="col-lg-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-chart-pie"></i> Performance Metrics
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="chart-container">
+                            <canvas id="metricsChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+                 <!-- Scoring Area Analysis -->
+         <div class="row mb-4">
+             <div class="col-12">
+                 <div class="card">
+                     <div class="card-header">
+                         <h5 class="card-title mb-0">
+                             <i class="fas fa-map-marker-alt"></i> Scoring Area Analysis
+                         </h5>
+                     </div>
+                     <div class="card-body">
+                         <div class="chart-container">
+                             <canvas id="fieldingChart"></canvas>
+                         </div>
+                     </div>
+                 </div>
+             </div>
+         </div>
+
+         <!-- Individual Match Charts -->
+         <div class="row mb-4" id="individual-match-charts" style="display: none;">
+             <div class="col-12">
+                 <div class="card">
+                     <div class="card-header">
+                         <h5 class="card-title mb-0">
+                             <i class="fas fa-chart-bar"></i> Individual Match Performance
+                         </h5>
+                     </div>
+                     <div class="card-body">
+                         <div class="row" id="match-charts-container">
+                             <!-- Individual match charts will be dynamically added here -->
+                         </div>
+                     </div>
+                 </div>
+             </div>
+         </div>
+
+                 <!-- Match Details and Top Players -->
+         <div class="row">
+             <!-- Match Details Table -->
+             <div class="col-lg-8">
+                 <div class="card">
+                     <div class="card-header">
+                         <h5 class="card-title mb-0">
+                             <i class="fas fa-table"></i> Match Details
+                         </h5>
+                     </div>
+                     <div class="card-body">
+                         <div class="table-responsive">
+                             <table class="table table-hover" id="match-table">
+                                 <thead>
+                                     <tr>
+                                         <th>Match #</th>
+                                         <th>Format</th>
+                                         <th>Runs</th>
+                                         <th>Balls</th>
+                                         <th>Strike Rate</th>
+                                         <th>Position</th>
+                                         <th>Fours</th>
+                                         <th>Sixes</th>
+                                         <th>Century</th>
+                                     </tr>
+                                 </thead>
+                                 <tbody>
+                                     <tr>
+                                         <td colspan="9" class="text-center text-muted">
+                                             Select a player to view match details
+                                         </td>
+                                     </tr>
+                                 </tbody>
+                             </table>
+                         </div>
+                     </div>
+                 </div>
+             </div>
+
+             <!-- Top Players -->
+             <div class="col-lg-4">
+                 <div class="card">
+                     <div class="card-header">
+                         <h5 class="card-title mb-0">
+                             <i class="fas fa-medal"></i> Top 10 Players
+                         </h5>
+                     </div>
+                     <div class="card-body">
+                         <div id="top-players-list">
+                             <div class="loading">
+                                 <div class="spinner-border" role="status">
+                                     <span class="visually-hidden">Loading...</span>
+                                 </div>
+                             </div>
+                         </div>
+                     </div>
+                 </div>
+             </div>
+         </div>
+
+         <!-- Player Performance Summary Table -->
+         <div class="row mt-4">
+             <div class="col-12">
+                 <div class="card">
+                     <div class="card-header">
+                         <h5 class="card-title mb-0">
+                             <i class="fas fa-chart-bar"></i> Player Performance Summary by Format
+                         </h5>
+                     </div>
+                     <div class="card-body">
+                         <div class="table-responsive">
+                             <table class="table table-hover" id="performance-summary-table">
+                                 <thead>
+                                     <tr>
+                                         <th>Player Name</th>
+                                         <th>Format</th>
+                                         <th>Matches</th>
+                                         <th>Total Runs</th>
+                                         <th>Avg Runs</th>
+                                         <th>Highest Score</th>
+                                         <th>Centuries</th>
+                                         <th>Fours</th>
+                                         <th>Sixes</th>
+                                         <th>Avg Strike Rate</th>
+                                         <th>Total Balls</th>
+                                     </tr>
+                                 </thead>
+                                 <tbody>
+                                     <tr>
+                                         <td colspan="11" class="text-center text-muted">
+                                             Loading player performance summary...
+                                         </td>
+                                     </tr>
+                                 </tbody>
+                             </table>
+                         </div>
+                     </div>
+                 </div>
+             </div>
+         </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        // Global variables
+        let runsChart = null;
+        let metricsChart = null;
+        let fieldingChart = null;
+        let currentPlayerData = null;
+
+                 // Initialize dashboard
+         document.addEventListener('DOMContentLoaded', function() {
+             loadDashboardStats();
+             loadPlayers();
+             loadTopPlayers();
+             loadPerformanceSummary();
+         });
+
+        // Load dashboard statistics
+        async function loadDashboardStats() {
+            try {
+                const response = await fetch('/api/dashboard-stats');
+                const data = await response.json();
+                
+                document.getElementById('total-players').textContent = data.total_players.toLocaleString();
+                document.getElementById('total-matches').textContent = data.total_matches.toLocaleString();
+                document.getElementById('total-runs').textContent = data.total_runs.toLocaleString();
+                document.getElementById('total-centuries').textContent = data.total_centuries.toLocaleString();
+                document.getElementById('total-fours').textContent = data.total_fours.toLocaleString();
+                document.getElementById('total-sixes').textContent = data.total_sixes.toLocaleString();
+            } catch (error) {
+                console.error('Error loading dashboard stats:', error);
+            }
+        }
+
+        // Load players for dropdown
+        async function loadPlayers() {
+            try {
+                const response = await fetch('/api/players');
+                const players = await response.json();
+                
+                const select = document.getElementById('player-select');
+                players.forEach(player => {
+                    const option = document.createElement('option');
+                    option.value = player.id;
+                    option.textContent = player.name;
+                    select.appendChild(option);
+                });
+
+                // Add event listener
+                select.addEventListener('change', function() {
+                    if (this.value) {
+                        loadPlayerStats(this.value);
+                    } else {
+                        clearPlayerData();
+                    }
+                });
+            } catch (error) {
+                console.error('Error loading players:', error);
+            }
+        }
+
+        // Load player statistics
+        async function loadPlayerStats(playerId) {
+            try {
+                const response = await fetch(`/api/player-stats/${playerId}`);
+                const data = await response.json();
+                
+                currentPlayerData = data;
+                updatePlayerInfo(data);
+                updateRunsChart(data);
+                updateMetricsChart(data);
+                updateFieldingChart(data);
+                updateMatchTable(data);
+            } catch (error) {
+                console.error('Error loading player stats:', error);
+            }
+        }
+
+        // Update player information
+        function updatePlayerInfo(data) {
+            document.getElementById('player-name').textContent = data.player_name;
+            document.getElementById('career-runs').textContent = data.career_stats.total_runs.toLocaleString();
+            document.getElementById('career-centuries').textContent = data.career_stats.centuries;
+            document.getElementById('career-strike-rate').textContent = data.career_stats.career_strike_rate.toFixed(2);
+            document.getElementById('selected-player-info').classList.remove('d-none');
+        }
+
+        // Update runs progression chart with futuristic styling
+        function updateRunsChart(data) {
+            const ctx = document.getElementById('runsChart').getContext('2d');
+            
+            if (runsChart) {
+                runsChart.destroy();
+            }
+
+            const matchNumbers = data.matches.map(m => m.match_number);
+            const runs = data.matches.map(m => m.runs);
+            const centuries = data.matches.map(m => m.is_century);
+            
+            // Calculate cumulative runs
+            const cumulativeRuns = [];
+            let total = 0;
+            runs.forEach(run => {
+                total += run;
+                cumulativeRuns.push(total);
+            });
+
+            runsChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: matchNumbers,
+                    datasets: [
+                        {
+                            label: 'Match Runs',
+                            data: runs,
+                            borderColor: '#ef4444',
+                            backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                            borderWidth: 3,
+                            fill: false,
+                            tension: 0.4,
+                            yAxisID: 'y',
+                            pointBackgroundColor: function(context) {
+                                const index = context.dataIndex;
+                                return centuries[index] ? '#f59e0b' : '#ef4444';
+                            },
+                            pointBorderColor: function(context) {
+                                const index = context.dataIndex;
+                                return centuries[index] ? '#f59e0b' : '#ef4444';
+                            },
+                            pointRadius: function(context) {
+                                const index = context.dataIndex;
+                                return centuries[index] ? 8 : 5;
+                            },
+                            pointHoverRadius: function(context) {
+                                const index = context.dataIndex;
+                                return centuries[index] ? 12 : 8;
+                            }
+                        },
+                        {
+                            label: 'Cumulative Runs',
+                            data: cumulativeRuns,
+                            borderColor: '#8b5cf6',
+                            backgroundColor: 'rgba(139, 92, 246, 0.1)',
+                            borderWidth: 4,
+                            fill: true,
+                            tension: 0.4,
+                            yAxisID: 'y1',
+                            pointBackgroundColor: '#8b5cf6',
+                            pointBorderColor: '#8b5cf6',
+                            pointRadius: 4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false,
+                    },
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top',
+                            labels: {
+                                usePointStyle: true,
+                                padding: 20,
+                                color: '#ffffff',
+                                font: {
+                                    size: 12,
+                                    weight: 'bold'
+                                }
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                            titleColor: '#ffffff',
+                            bodyColor: '#e2e8f0',
+                            borderColor: '#8b5cf6',
+                            borderWidth: 1,
+                            callbacks: {
+                                title: function(context) {
+                                    return `Match ${context[0].label}`;
+                                },
+                                label: function(context) {
+                                    const index = context.dataIndex;
+                                    const matchRuns = runs[index];
+                                    const cumulative = cumulativeRuns[index];
+                                    
+                                    if (context.dataset.label === 'Match Runs') {
+                                        let tooltip = `Match Runs: ${matchRuns}`;
+                                        if (centuries[index]) {
+                                            tooltip += ' 🏆 Century!';
+                                        }
+                                        return tooltip;
+                                    } else {
+                                        return `Cumulative Runs: ${cumulative.toLocaleString()}`;
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            type: 'linear',
+                            display: true,
+                            position: 'left',
+                            title: {
+                                display: true,
+                                text: 'Match Runs',
+                                color: '#ffffff'
+                            },
+                            grid: {
+                                color: 'rgba(139, 92, 246, 0.1)',
+                                drawOnChartArea: true,
+                            },
+                            ticks: {
+                                color: '#e2e8f0',
+                                callback: function(value) {
+                                    return value.toLocaleString();
+                                }
+                            }
+                        },
+                        y1: {
+                            type: 'linear',
+                            display: true,
+                            position: 'right',
+                            title: {
+                                display: true,
+                                text: 'Cumulative Runs',
+                                color: '#ffffff'
+                            },
+                            grid: {
+                                drawOnChartArea: false,
+                            },
+                            ticks: {
+                                color: '#e2e8f0',
+                                callback: function(value) {
+                                    return value.toLocaleString();
+                                }
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Match Number',
+                                color: '#ffffff'
+                            },
+                            grid: {
+                                color: 'rgba(139, 92, 246, 0.1)'
+                            },
+                            ticks: {
+                                color: '#e2e8f0'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Update metrics chart with futuristic styling
+        function updateMetricsChart(data) {
+            const ctx = document.getElementById('metricsChart').getContext('2d');
+            
+            if (metricsChart) {
+                metricsChart.destroy();
+            }
+
+            const stats = data.career_stats;
+            const totalRunsFromBoundaries = (stats.total_fours * 4) + (stats.total_sixes * 6);
+            const otherRuns = stats.total_runs - totalRunsFromBoundaries;
+
+            metricsChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Fours (4s)', 'Sixes (6s)', 'Other Runs'],
+                    datasets: [{
+                        data: [stats.total_fours * 4, stats.total_sixes * 6, otherRuns],
+                        backgroundColor: [
+                            '#10b981',
+                            '#f59e0b',
+                            '#8b5cf6'
+                        ],
+                        borderWidth: 3,
+                        borderColor: '#ffffff',
+                        hoverBorderWidth: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'bottom',
+                            labels: {
+                                usePointStyle: true,
+                                padding: 15,
+                                color: '#ffffff',
+                                font: {
+                                    size: 12,
+                                    weight: 'bold'
+                                }
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                            titleColor: '#ffffff',
+                            bodyColor: '#e2e8f0',
+                            borderColor: '#8b5cf6',
+                            borderWidth: 1
+                        },
+                        datalabels: {
+                            color: '#ffffff',
+                            font: {
+                                weight: 'bold',
+                                size: 12
+                            },
+                            formatter: function(value, context) {
+                                const label = context.chart.data.labels[context.dataIndex];
+                                const total = context.chart.data.datasets[0].data.reduce((a, b) => a + b, 0);
+                                const percentage = ((value / total) * 100).toFixed(1);
+                                
+                                if (label === 'Fours (4s)') {
+                                    const foursCount = stats.total_fours;
+                                    return `${foursCount}\n(${value}r, ${percentage}%)`;
+                                } else if (label === 'Sixes (6s)') {
+                                    const sixesCount = stats.total_sixes;
+                                    return `${sixesCount}\n(${value}r, ${percentage}%)`;
+                                } else {
+                                    return `${value}r\n(${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                },
+                plugins: [ChartDataLabels]
+            });
+        }
+
+                          // Update scoring area analysis chart with clean styling like the reference image
+         function updateFieldingChart(data) {
+             const ctx = document.getElementById('fieldingChart').getContext('2d');
+             
+             if (fieldingChart) {
+                 fieldingChart.destroy();
+             }
+
+             const fieldingData = data.career_stats.fielding_positions;
+             const labels = fieldingData.map(item => item.position);
+             const runs = fieldingData.map(item => item.runs);
+
+             // Clean, professional colors similar to the reference image
+             const positionColors = {
+                 'Wicket Keeper': '#90EE90',    // Light green
+                 'Slip': '#FFB347',             // Light orange
+                 'Gully': '#228B22',            // Dark green
+                 'Third man': '#FF6B6B',        // Light red
+                 'Point': '#87CEEB',            // Sky blue
+                 'Cover': '#DDA0DD',            // Plum
+                 'Extra cover': '#F0E68C',      // Khaki
+                 'Mid off': '#98FB98',          // Pale green
+                 'Fine leg': '#FFA07A',         // Light salmon
+                 'Square leg': '#B0C4DE',       // Light steel blue
+                 'Mid-wicket': '#20B2AA',       // Light sea green
+                 'Mid on': '#FFD700'            // Gold
+             };
+
+             fieldingChart = new Chart(ctx, {
+                 type: 'pie',
+                 data: {
+                     labels: labels,
+                     datasets: [{
+                         data: runs,
+                         backgroundColor: labels.map(label => positionColors[label] || '#C0C0C0'),
+                         borderWidth: 2,
+                         borderColor: '#ffffff',
+                         hoverBorderWidth: 3
+                     }]
+                 },
+                 options: {
+                     responsive: true,
+                     maintainAspectRatio: false,
+                     plugins: {
+                         legend: {
+                             display: false  // Remove legend to match reference image style
+                         },
+                         tooltip: {
+                             backgroundColor: 'rgba(255, 255, 255, 0.95)',
+                             titleColor: '#333333',
+                             bodyColor: '#666666',
+                             borderColor: '#dddddd',
+                             borderWidth: 1,
+                             callbacks: {
+                                 title: function(context) {
+                                     return context[0].label;
+                                 },
+                                 label: function(context) {
+                                     const value = context.parsed;
+                                     const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                     const percentage = ((value / total) * 100).toFixed(2);
+                                     return `${value} runs (${percentage}%)`;
+                                 }
+                             }
+                         },
+                         datalabels: {
+                             color: '#333333',
+                             font: {
+                                 weight: 'bold',
+                                 size: 11
+                             },
+                             formatter: function(value, context) {
+                                 const total = context.chart.data.datasets[0].data.reduce((a, b) => a + b, 0);
+                                 const percentage = ((value / total) * 100).toFixed(2);
+                                 return `${percentage}%\n${context.chart.data.labels[context.dataIndex]}`;
+                             },
+                             textAlign: 'center',
+                             textBaseline: 'middle'
+                         }
+                     }
+                 },
+                 plugins: [ChartDataLabels]
+             });
+         }
+
+                 // Update match table and create individual match charts
+         function updateMatchTable(data) {
+             const tbody = document.querySelector('#match-table tbody');
+             tbody.innerHTML = '';
+
+             data.matches.forEach(match => {
+                 const row = document.createElement('tr');
+                 row.innerHTML = `
+                     <td><strong>${match.match_number}</strong></td>
+                     <td>${match.format}</td>
+                     <td><span class="fw-bold text-warning">${match.runs}</span></td>
+                     <td>${match.balls_faced}</td>
+                     <td>${match.strike_rate.toFixed(2)}</td>
+                     <td>${match.fielding_position}</td>
+                     <td>${match.fours}</td>
+                     <td>${match.sixes}</td>
+                     <td>${match.is_century ? '<span class="century-badge">🏆 Century</span>' : '-'}</td>
+                 `;
+                 tbody.appendChild(row);
+             });
+
+             // Create individual match charts
+             createIndividualMatchCharts(data);
+         }
+
+         // Create individual match performance charts
+         function createIndividualMatchCharts(data) {
+             const container = document.getElementById('match-charts-container');
+             const chartsSection = document.getElementById('individual-match-charts');
+             
+             // Clear existing charts
+             container.innerHTML = '';
+             
+             // Show the section
+             chartsSection.style.display = 'block';
+             
+             // Create charts for each match (limit to first 6 matches for better layout)
+             const matchesToShow = data.matches.slice(0, 6);
+             
+             matchesToShow.forEach((match, index) => {
+                 const chartDiv = document.createElement('div');
+                 chartDiv.className = 'col-lg-4 col-md-6 mb-3';
+                 
+                 const chartId = `match-chart-${index}`;
+                 chartDiv.innerHTML = `
+                     <div class="card h-100">
+                         <div class="card-header">
+                             <h6 class="card-title mb-0">
+                                 <i class="fas fa-gamepad"></i> Match ${match.match_number} (${match.format})
+                             </h6>
+                         </div>
+                         <div class="card-body">
+                             <div class="chart-container" style="height: 250px;">
+                                 <canvas id="${chartId}"></canvas>
+                             </div>
+                         </div>
+                     </div>
+                 `;
+                 
+                 container.appendChild(chartDiv);
+                 
+                 // Create the chart after DOM element is added
+                 setTimeout(() => {
+                     createMatchChart(chartId, match);
+                 }, 100);
+             });
+         }
+
+         // Create individual match chart
+         function createMatchChart(chartId, match) {
+             const ctx = document.getElementById(chartId).getContext('2d');
+             
+             // Calculate runs breakdown
+             const runsFromFours = match.fours * 4;
+             const runsFromSixes = match.sixes * 6;
+             const otherRuns = match.runs - runsFromFours - runsFromSixes;
+             
+             new Chart(ctx, {
+                 type: 'doughnut',
+                 data: {
+                     labels: ['Fours (4s)', 'Sixes (6s)', 'Other Runs'],
+                     datasets: [{
+                         data: [runsFromFours, runsFromSixes, otherRuns],
+                         backgroundColor: [
+                             '#10b981',
+                             '#f59e0b',
+                             '#8b5cf6'
+                         ],
+                         borderWidth: 2,
+                         borderColor: '#ffffff',
+                         hoverBorderWidth: 3
+                     }]
+                 },
+                 options: {
+                     responsive: true,
+                     maintainAspectRatio: false,
+                     plugins: {
+                         legend: {
+                             display: true,
+                             position: 'bottom',
+                             labels: {
+                                 usePointStyle: true,
+                                 padding: 10,
+                                 color: '#ffffff',
+                                 font: {
+                                     size: 10,
+                                     weight: 'bold'
+                                 }
+                             }
+                         },
+                         tooltip: {
+                             backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                             titleColor: '#ffffff',
+                             bodyColor: '#e2e8f0',
+                             borderColor: '#8b5cf6',
+                             borderWidth: 1,
+                             callbacks: {
+                                 title: function(context) {
+                                     return `Match ${match.match_number} - ${match.format}`;
+                                 },
+                                 label: function(context) {
+                                     const label = context.label;
+                                     const value = context.parsed;
+                                     const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                     const percentage = ((value / total) * 100).toFixed(1);
+                                     
+                                     if (label === 'Fours (4s)') {
+                                         return `${label}: ${match.fours} fours (${value}r, ${percentage}%)`;
+                                     } else if (label === 'Sixes (6s)') {
+                                         return `${label}: ${match.sixes} sixes (${value}r, ${percentage}%)`;
+                                     } else {
+                                         return `${label}: ${value}r (${percentage}%)`;
+                                     }
+                                 }
+                             }
+                         },
+                         datalabels: {
+                             color: '#ffffff',
+                             font: {
+                                 weight: 'bold',
+                                 size: 9
+                             },
+                             formatter: function(value, context) {
+                                 const total = context.chart.data.datasets[0].data.reduce((a, b) => a + b, 0);
+                                 const percentage = ((value / total) * 100).toFixed(1);
+                                 
+                                 if (context.chart.data.labels[context.dataIndex] === 'Fours (4s)') {
+                                     return `${match.fours}\n(${percentage}%)`;
+                                 } else if (context.chart.data.labels[context.dataIndex] === 'Sixes (6s)') {
+                                     return `${match.sixes}\n(${percentage}%)`;
+                                 } else {
+                                     return `${value}r\n(${percentage}%)`;
+                                 }
+                             }
+                         }
+                     }
+                 },
+                 plugins: [ChartDataLabels]
+             });
+         }
+
+                 // Load top players
+         async function loadTopPlayers() {
+             try {
+                 const response = await fetch('/api/top-players');
+                 const players = await response.json();
+                 
+                 const container = document.getElementById('top-players-list');
+                 container.innerHTML = '';
+
+                 players.forEach((player, index) => {
+                     const playerDiv = document.createElement('div');
+                     playerDiv.className = 'd-flex justify-content-between align-items-center mb-2 p-2 border-bottom border-secondary';
+                     playerDiv.innerHTML = `
+                         <div>
+                             <div class="fw-bold text-white">${index + 1}. ${player.name}</div>
+                             <small class="text-light">${player.total_matches} matches</small>
+                         </div>
+                         <div class="text-end">
+                             <div class="fw-bold text-warning">${player.total_runs.toLocaleString()}</div>
+                             <small class="text-light">${player.centuries} centuries</small>
+                         </div>
+                     `;
+                     container.appendChild(playerDiv);
+                 });
+             } catch (error) {
+                 console.error('Error loading top players:', error);
+             }
+         }
+
+         // Load performance summary table
+         async function loadPerformanceSummary() {
+             try {
+                 const response = await fetch('/api/performance-summary');
+                 if (!response.ok) {
+                     throw new Error(`HTTP error! status: ${response.status}`);
+                 }
+                 const summaryData = await response.json();
+                 
+                 if (summaryData.error) {
+                     throw new Error(summaryData.error);
+                 }
+                 
+                 const tbody = document.querySelector('#performance-summary-table tbody');
+                 tbody.innerHTML = '';
+
+                 if (summaryData.length === 0) {
+                     tbody.innerHTML = `
+                         <tr>
+                             <td colspan="11" class="text-center text-muted">
+                                 No performance data available
+                             </td>
+                         </tr>
+                     `;
+                     return;
+                 }
+
+                 // Group data by player for better organization
+                 const playerData = {};
+                 summaryData.forEach(row => {
+                     if (!playerData[row.player_name]) {
+                         playerData[row.player_name] = [];
+                     }
+                     playerData[row.player_name].push(row);
+                 });
+                 
+                 // Sort players by total runs across all formats
+                 const sortedPlayers = Object.keys(playerData).sort((a, b) => {
+                     const totalRunsA = playerData[a].reduce((sum, format) => sum + format.total_runs, 0);
+                     const totalRunsB = playerData[b].reduce((sum, format) => sum + format.total_runs, 0);
+                     return totalRunsB - totalRunsA;
+                 });
+                 
+                 sortedPlayers.forEach(playerName => {
+                     const formats = playerData[playerName];
+                     formats.forEach((row, index) => {
+                         const tr = document.createElement('tr');
+                         tr.innerHTML = `
+                             <td><strong class="text-white">${index === 0 ? playerName : ''}</strong></td>
+                             <td><span class="format-badge ${row.format.toLowerCase()}">${row.format}</span></td>
+                             <td class="text-center">${row.matches}</td>
+                             <td><span class="fw-bold text-warning">${row.total_runs.toLocaleString()}</span></td>
+                             <td class="text-center">${row.avg_runs}</td>
+                             <td><span class="fw-bold text-success">${row.highest_score}</span></td>
+                             <td class="text-center">
+                                 ${row.centuries > 0 ? `<span class="century-badge">${row.centuries}</span>` : '0'}
+                             </td>
+                             <td class="text-center">${row.total_fours}</td>
+                             <td class="text-center">${row.total_sixes}</td>
+                             <td class="text-center">${row.avg_strike_rate}</td>
+                             <td class="text-center">${row.total_balls.toLocaleString()}</td>
+                         `;
+                         tbody.appendChild(tr);
+                     });
+                 });
+                 
+                 // Performance summary table is always visible, no need to show/hide
+                 
+             } catch (error) {
+                 console.error('Error loading performance summary:', error);
+                 const tbody = document.querySelector('#performance-summary-table tbody');
+                 tbody.innerHTML = `
+                     <tr>
+                         <td colspan="11" class="text-center text-danger">
+                             Error loading performance data: ${error.message}
+                         </td>
+                     </tr>
+                 `;
+             }
+         }
+
+                 // Clear player data
+         function clearPlayerData() {
+             document.getElementById('selected-player-info').classList.add('d-none');
+             
+             if (runsChart) {
+                 runsChart.destroy();
+                 runsChart = null;
+             }
+             
+             if (metricsChart) {
+                 metricsChart.destroy();
+                 metricsChart = null;
+             }
+
+             if (fieldingChart) {
+                 fieldingChart.destroy();
+                 fieldingChart = null;
+             }
+
+             // Hide individual match charts section
+             document.getElementById('individual-match-charts').style.display = 'none';
+
+             document.querySelector('#match-table tbody').innerHTML = `
+                 <tr>
+                     <td colspan="9" class="text-center text-muted">
+                         Select a player to view match details
+                     </td>
+                 </tr>
+             `;
+         }
+    </script>
+</body>
+</html>
